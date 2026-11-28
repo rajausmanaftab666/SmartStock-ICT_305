@@ -89,6 +89,91 @@ describe('dashboards (§6.8)', () => {
   });
 });
 
+describe('reports (§6.9)', () => {
+  it('is closed to staff and suppliers', async () => {
+    for (const email of [ACCOUNTS.staff, ACCOUNTS.supplierHarbourline]) {
+      const agent = await signIn(email);
+      expect((await agent.get('/api/reports/stock-levels')).status, email).toBe(403);
+    }
+  });
+
+  it('returns all four reports with columns, rows and a chart', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+
+    for (const type of ['stock-levels', 'low-stock', 'stock-movements', 'purchase-orders']) {
+      const { status, body } = await agent.get(`/api/reports/${type}`);
+      expect(status, type).toBe(200);
+      expect(body.report.type, type).toBe(type);
+      expect(body.report.columns.length, type).toBeGreaterThan(0);
+      expect(body.report.rows.length, type).toBeGreaterThan(0);
+      expect(body.report.chart.points.length, type).toBeGreaterThan(0);
+      expect(body.report.summary, type).toEqual(expect.any(String));
+    }
+  });
+
+  it('applies the report-specific filters', async () => {
+    const agent = await signIn(ACCOUNTS.admin);
+
+    const oneSupplier = await agent.get('/api/reports/stock-levels?supplier_id=1');
+    expect(oneSupplier.body.report.rows).toHaveLength(8);
+
+    const lowForSupplier = await agent.get('/api/reports/low-stock?supplier_id=1');
+    for (const row of lowForSupplier.body.report.rows) {
+      expect(row.supplier).toBe('Harbourline Beverages');
+    }
+
+    const receipts = await agent.get('/api/reports/stock-movements?reason=po_receipt');
+    for (const row of receipts.body.report.rows) expect(row.reason).toBe('po_receipt');
+
+    const received = await agent.get('/api/reports/purchase-orders?status=received');
+    for (const row of received.body.report.rows) expect(row.status).toBe('received');
+  });
+
+  it('exports CSV with the right filename and quoting', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+    const response = await agent.get('/api/reports/low-stock?format=csv');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('text/csv');
+    expect(response.headers['content-disposition']).toMatch(
+      /attachment; filename="smartstock-low-stock-\d{4}-\d{2}-\d{2}\.csv"/
+    );
+
+    const lines = response.text.replace(/^﻿/, '').trim().split('\r\n');
+    expect(lines[0]).toBe(
+      '"Product","SKU","Supplier","In stock","Min level","Shortfall","Suggested order"'
+    );
+    expect(lines).toHaveLength(9); // header + eight low products
+    for (const line of lines) expect(line.startsWith('"')).toBe(true);
+  });
+
+  it('neutralises a leading = so Excel cannot treat a cell as a formula', async () => {
+    const admin = await signIn(ACCOUNTS.admin);
+    const created = await admin.post('/api/categories').send({ name: '=CMD|calc', description: '' });
+    expect(created.status).toBe(201);
+
+    const staff = await signIn(ACCOUNTS.staff);
+    const product = await staff.post('/api/products').send({
+      sku: `CSV-${Math.floor(Math.random() * 100000)}`,
+      name: 'CSV injection probe',
+      description: '',
+      category_id: created.body.category.id,
+      supplier_id: 1,
+      unit: 'pcs',
+      unit_price: 1,
+      opening_quantity: 0,
+      min_stock_level: 0,
+      status: 'active',
+    });
+
+    const csv = await admin.get('/api/reports/stock-levels?format=csv');
+    expect(csv.text).toContain(`"'=CMD|calc"`);
+
+    await query('DELETE FROM products WHERE id = $1', [product.body.product.id]);
+    await admin.delete(`/api/categories/${created.body.category.id}`);
+  });
+});
+
 describe('user management (§6.2)', () => {
   it('is administrator-only', async () => {
     for (const email of [ACCOUNTS.staff, ACCOUNTS.manager, ACCOUNTS.supplierHarbourline]) {

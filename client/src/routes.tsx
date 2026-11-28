@@ -1,13 +1,17 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/AppShell';
-import { AlertsPage } from './pages/Alerts/AlertsPage';
 import { RequireAuth, RequireRole } from './components/guards';
 import { useAuth } from './hooks/useAuth';
 import { landingPathFor } from './navigation';
+import { AlertsPage } from './pages/Alerts/AlertsPage';
 import { DashboardPage } from './pages/Dashboard/DashboardPage';
 import { ForbiddenPage } from './pages/Forbidden/ForbiddenPage';
 import { LoginPage } from './pages/Login/LoginPage';
 import { NotFoundPage } from './pages/NotFound/NotFoundPage';
+import { ReportsPage } from './pages/Reports/ReportsPage';
+import { SettingsPage } from './pages/Settings/SettingsPage';
+import { UserFormPage } from './pages/Users/UserFormPage';
+import { UserListPage } from './pages/Users/UserListPage';
 import { ProductDetailPage } from './pages/Products/ProductDetailPage';
 import { ProductFormPage } from './pages/Products/ProductFormPage';
 import { ProductListPage } from './pages/Products/ProductListPage';
@@ -16,16 +20,13 @@ import { PurchaseOrderDetailPage } from './pages/PurchaseOrders/PurchaseOrderDet
 import { PurchaseOrderFormPage } from './pages/PurchaseOrders/PurchaseOrderFormPage';
 import { PurchaseOrderListPage } from './pages/PurchaseOrders/PurchaseOrderListPage';
 import { ReceiveStockPage } from './pages/PurchaseOrders/ReceiveStockPage';
-import { SettingsPage } from './pages/Settings/SettingsPage';
 import { ReceiveQueuePage } from './pages/Stock/ReceiveQueuePage';
 import { RecordMovementPage } from './pages/Stock/RecordMovementPage';
-import { SupplierOrdersPage } from './pages/Supplier/SupplierOrdersPage';
 import { SupplierFormPage } from './pages/Suppliers/SupplierFormPage';
 import { SupplierListPage } from './pages/Suppliers/SupplierListPage';
-import { UserFormPage } from './pages/Users/UserFormPage';
-import { UserListPage } from './pages/Users/UserListPage';
+import { SupplierOrdersPage } from './pages/Supplier/SupplierOrdersPage';
 
-/** Sends "/" to whichever screen this role starts on. */
+/** Sends "/" to whichever screen this role starts on (§5.1 step 4). */
 function HomeRedirect() {
   const { user } = useAuth();
   return <Navigate to={user ? landingPathFor(user.role) : '/login'} replace />;
@@ -44,6 +45,7 @@ export function AppRoutes() {
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/403" element={<ForbiddenPage />} />
 
+          {/* One route, three dashboards — DashboardPage picks by role. */}
           <Route
             path="/dashboard"
             element={
@@ -141,40 +143,6 @@ export function AppRoutes() {
             }
           />
 
-          {/* User administration and settings are the administrator's alone. */}
-          <Route
-            path="/users"
-            element={
-              <RequireRole roles={['admin']}>
-                <UserListPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/users/new"
-            element={
-              <RequireRole roles={['admin']}>
-                <UserFormPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/users/:id/edit"
-            element={
-              <RequireRole roles={['admin']}>
-                <UserFormPage />
-              </RequireRole>
-            }
-          />
-          <Route
-            path="/settings"
-            element={
-              <RequireRole roles={['admin']}>
-                <SettingsPage />
-              </RequireRole>
-            }
-          />
-
           {/* Purchase orders — all four roles read; the actions differ. */}
           <Route
             path="/purchase-orders"
@@ -235,7 +203,48 @@ export function AppRoutes() {
             }
           />
 
-          {/* Feature routes are added here, one pull request at a time. */}
+          <Route
+            path="/reports"
+            element={
+              <RequireRole roles={['admin', 'manager']}>
+                <ReportsPage />
+              </RequireRole>
+            }
+          />
+
+          {/* User administration and settings are the administrator's alone. */}
+          <Route
+            path="/users"
+            element={
+              <RequireRole roles={['admin']}>
+                <UserListPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/users/new"
+            element={
+              <RequireRole roles={['admin']}>
+                <UserFormPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/users/:id/edit"
+            element={
+              <RequireRole roles={['admin']}>
+                <UserFormPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <RequireRole roles={['admin']}>
+                <SettingsPage />
+              </RequireRole>
+            }
+          />
 
           <Route path="*" element={<NotFoundPage />} />
         </Route>

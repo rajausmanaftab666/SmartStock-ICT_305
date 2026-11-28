@@ -7,6 +7,7 @@ import { authRoutes } from './modules/auth/auth.routes';
 import { categoryRoutes } from './modules/categories/categories.routes';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { movementRoutes } from './modules/movements/movements.routes';
+import { reportRoutes } from './modules/reports/reports.routes';
 import { userRoutes } from './modules/users/users.routes';
 import { productRoutes } from './modules/products/products.routes';
 import { purchaseOrderRoutes } from './modules/purchaseOrders/purchaseOrders.routes';
@@ -24,10 +25,10 @@ export function createApp(): Express {
   app.use(express.json({ limit: '256kb' }));
   app.use(sessionMiddleware());
 
-  // Feature routes are mounted here, one pull request at a time.
   app.use('/api/auth', authRoutes);
   app.use('/api/categories', categoryRoutes);
   app.use('/api/dashboard', dashboardRoutes);
+  app.use('/api/reports', reportRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/products', productRoutes);
   app.use('/api/purchase-orders', purchaseOrderRoutes);
