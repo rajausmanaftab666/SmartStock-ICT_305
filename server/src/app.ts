@@ -5,6 +5,7 @@ import { sessionMiddleware } from './config/session';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 import { authRoutes } from './modules/auth/auth.routes';
 import { categoryRoutes } from './modules/categories/categories.routes';
+import { dashboardRoutes } from './modules/dashboard/dashboard.routes';
 import { movementRoutes } from './modules/movements/movements.routes';
 import { userRoutes } from './modules/users/users.routes';
 import { productRoutes } from './modules/products/products.routes';
@@ -26,6 +27,7 @@ export function createApp(): Express {
   // Feature routes are mounted here, one pull request at a time.
   app.use('/api/auth', authRoutes);
   app.use('/api/categories', categoryRoutes);
+  app.use('/api/dashboard', dashboardRoutes);
   app.use('/api/users', userRoutes);
   app.use('/api/products', productRoutes);
   app.use('/api/purchase-orders', purchaseOrderRoutes);

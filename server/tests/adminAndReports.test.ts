@@ -6,6 +6,89 @@ afterAll(async () => {
   await closePool();
 });
 
+describe('dashboards (§6.8)', () => {
+  it('gives each role its own endpoint and refuses the others', async () => {
+    const paths = {
+      admin: '/api/dashboard/admin',
+      staff: '/api/dashboard/staff',
+      manager: '/api/dashboard/manager',
+      supplier: '/api/dashboard/supplier',
+    } as const;
+
+    const sessions = {
+      admin: await signIn(ACCOUNTS.admin),
+      staff: await signIn(ACCOUNTS.staff),
+      manager: await signIn(ACCOUNTS.manager),
+      supplier: await signIn(ACCOUNTS.supplierHarbourline),
+    };
+
+    for (const [role, agent] of Object.entries(sessions)) {
+      for (const [target, path] of Object.entries(paths)) {
+        const response = await agent.get(path);
+        expect(response.status, `${role} → ${target}`).toBe(role === target ? 200 : 403);
+      }
+    }
+  });
+
+  it('admin: counts, orders by status and five recent movements (S2)', async () => {
+    const agent = await signIn(ACCOUNTS.admin);
+    const { body } = await agent.get('/api/dashboard/admin');
+
+    expect(body.users_total).toBe(7);
+    expect(body.total_products).toBe(40);
+    expect(body.active_suppliers).toBe(5);
+    expect(body.low_stock_count).toBe(8);
+    expect(body.recent_movements).toHaveLength(5);
+    const statuses = body.orders_by_status.map((s: { status: string }) => s.status);
+    expect(statuses).toContain('pending_approval');
+    expect(body.users_by_role.find((r: { role: string }) => r.role === 'staff').count).toBe(2);
+  });
+
+  it('staff: "my drafts" counts only this user\'s drafts (S6)', async () => {
+    const jordan = await signIn(ACCOUNTS.staff);
+    const hana = await signIn(ACCOUNTS.staff2);
+
+    const jordanBoard = await jordan.get('/api/dashboard/staff');
+    const hanaBoard = await hana.get('/api/dashboard/staff');
+
+    // Both seeded drafts belong to Jordan.
+    expect(jordanBoard.body.my_drafts).toBe(2);
+    expect(hanaBoard.body.my_drafts).toBe(0);
+    // Everything else is system-wide and therefore identical.
+    expect(jordanBoard.body.low_stock_count).toBe(hanaBoard.body.low_stock_count);
+    expect(jordanBoard.body.recent_movements).toHaveLength(5);
+  });
+
+  it('manager: approvals queue, inventory value and the movement trend (S19)', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+    const { body } = await agent.get('/api/dashboard/manager');
+
+    expect(body.pending_approval).toBe(2);
+    expect(body.pending_orders).toHaveLength(2);
+    for (const order of body.pending_orders) expect(order.status).toBe('pending_approval');
+
+    expect(body.inventory_value).toBeGreaterThan(0);
+    expect(body.spend_by_supplier.length).toBeGreaterThan(0);
+    expect(body.movement_trend.length).toBeGreaterThan(0);
+    for (const point of body.movement_trend) {
+      expect(point.in_qty).toBeGreaterThanOrEqual(0);
+      expect(point.out_qty).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('supplier: counts only their own company (BR11)', async () => {
+    const agent = await signIn(ACCOUNTS.supplierHarbourline);
+    const { body } = await agent.get('/api/dashboard/supplier');
+
+    expect(body.new_orders).toBeGreaterThanOrEqual(0);
+    expect(body.recent_orders.length).toBeGreaterThan(0);
+    for (const order of body.recent_orders) {
+      expect(order.supplier_id).toBe(1);
+      expect(['draft', 'pending_approval', 'rejected']).not.toContain(order.status);
+    }
+  });
+});
+
 describe('user management (§6.2)', () => {
   it('is administrator-only', async () => {
     for (const email of [ACCOUNTS.staff, ACCOUNTS.manager, ACCOUNTS.supplierHarbourline]) {
