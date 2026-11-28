@@ -28,6 +28,9 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { path: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
     { path: '/products', label: 'Products', icon: 'box' },
     { path: '/stock/record', label: 'Record stock', icon: 'plus' },
+    // Booking in deliveries is one of the two things staff do every day, so it
+    // gets its own entry rather than being reached through the order list.
+    { path: '/stock/receive', label: 'Receive stock', icon: 'inbox' },
     { path: '/purchase-orders', label: 'Purchase orders', icon: 'doc' },
     { path: '/suppliers', label: 'Suppliers', icon: 'truck' },
     { path: '/alerts', label: 'Alerts', icon: 'alert', showsLowStockCount: true },
