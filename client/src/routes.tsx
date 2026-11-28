@@ -15,7 +15,9 @@ import { ProfilePage } from './pages/Profile/ProfilePage';
 import { PurchaseOrderDetailPage } from './pages/PurchaseOrders/PurchaseOrderDetailPage';
 import { PurchaseOrderFormPage } from './pages/PurchaseOrders/PurchaseOrderFormPage';
 import { PurchaseOrderListPage } from './pages/PurchaseOrders/PurchaseOrderListPage';
+import { ReceiveStockPage } from './pages/PurchaseOrders/ReceiveStockPage';
 import { SettingsPage } from './pages/Settings/SettingsPage';
+import { ReceiveQueuePage } from './pages/Stock/ReceiveQueuePage';
 import { RecordMovementPage } from './pages/Stock/RecordMovementPage';
 import { SupplierOrdersPage } from './pages/Supplier/SupplierOrdersPage';
 import { SupplierFormPage } from './pages/Suppliers/SupplierFormPage';
@@ -91,6 +93,14 @@ export function AppRoutes() {
             element={
               <RequireRole roles={['staff']}>
                 <RecordMovementPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/stock/receive"
+            element={
+              <RequireRole roles={['staff']}>
+                <ReceiveQueuePage />
               </RequireRole>
             }
           />
@@ -195,6 +205,14 @@ export function AppRoutes() {
             element={
               <RequireRole roles={['staff']}>
                 <PurchaseOrderFormPage />
+              </RequireRole>
+            }
+          />
+          <Route
+            path="/purchase-orders/:id/receive"
+            element={
+              <RequireRole roles={['staff']}>
+                <ReceiveStockPage />
               </RequireRole>
             }
           />
