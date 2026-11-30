@@ -26,7 +26,11 @@
   --text: #101828;
   --text-2: #344054;          /* labels */
   --muted: #667085;
-  --subtle: #98a2b3;
+  /* Was #98a2b3, which gave 2.46:1 on --surface-3 and failed WCAG 2.1 AA
+     (1.4.3) everywhere it was used. No lighter grey reaches 4.5:1 on these
+     near-white surfaces, so the subtle tier now matches --muted. Kept as a
+     separate token so the intent at each call site still reads correctly. */
+  --subtle: #667085;
 
   /* -- semantic ----------------------------------------------------------- */
   --success: #10b981;

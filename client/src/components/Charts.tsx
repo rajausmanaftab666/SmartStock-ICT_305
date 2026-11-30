@@ -87,28 +87,42 @@ export function DonutPanel({
       <span className="card-title">{title}</span>
       <div className="donut">
         <div className="donut__figure">
-          <ResponsiveContainer width="100%" height={150}>
-            <PieChart>
-              <Pie
-                data={slices}
-                dataKey="value"
-                nameKey="label"
-                innerRadius={44}
-                outerRadius={70}
-                // A 2px surface gap separates adjacent slices geometrically, so
-                // the weak approved/shipped hue pair is never colour-alone.
-                paddingAngle={2}
-                stroke="var(--surface)"
-                strokeWidth={2}
-                isAnimationActive={false}
-              >
-                {slices.map((slice) => (
-                  <Cell key={slice.label} fill={slice.colour} />
-                ))}
-              </Pie>
-              <Tooltip content={<TooltipCard />} />
-            </PieChart>
-          </ResponsiveContainer>
+          {/* Recharts gives every pie sector role="img" with no text
+              alternative, which axe reports as a serious violation. The
+              drawing is decorative — each slice is already named, counted and
+              colour-keyed in the legend beside it — so it is hidden from
+              assistive technology rather than narrated as eight unlabelled
+              images (WCAG 1.1.1). The bar and line charts need no equivalent:
+              recharts does not mark their shapes as images. */}
+          <div aria-hidden="true">
+            <ResponsiveContainer width="100%" height={150}>
+              <PieChart>
+                <Pie
+                  data={slices}
+                  dataKey="value"
+                  nameKey="label"
+                  innerRadius={44}
+                  outerRadius={70}
+                  // A 2px surface gap separates adjacent slices geometrically, so
+                  // the weak approved/shipped hue pair is never colour-alone.
+                  paddingAngle={2}
+                  // Recharts puts tabindex="0" on the pie root by default. Inside
+                  // an aria-hidden subtree that is a focusable element hidden from
+                  // assistive technology, which axe reports as aria-hidden-focus,
+                  // so the drawing is taken out of the tab order too.
+                  rootTabIndex={-1}
+                  stroke="var(--surface)"
+                  strokeWidth={2}
+                  isAnimationActive={false}
+                >
+                  {slices.map((slice) => (
+                    <Cell key={slice.label} fill={slice.colour} />
+                  ))}
+                </Pie>
+                <Tooltip content={<TooltipCard />} />
+              </PieChart>
+            </ResponsiveContainer>
+          </div>
           <div className="donut__centre">
             <span className="donut__total">{total}</span>
             <span className="donut__caption">{totalLabel}</span>

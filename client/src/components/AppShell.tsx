@@ -19,10 +19,15 @@ export function AppShell() {
   return (
     <PageTitleProvider>
       <div className="shell">
+        {/* WCAG 2.4.1: without this a keyboard user tabs the whole sidebar
+            on every page before reaching the content. */}
+        <a className="skip-link" href="#main-content">
+          Skip to main content
+        </a>
         <Sidebar />
         <div className="shell__body">
           <Topbar />
-          <main className="shell__main">
+          <main className="shell__main" id="main-content" tabIndex={-1}>
             <Outlet />
           </main>
         </div>

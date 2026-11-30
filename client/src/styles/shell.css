@@ -321,3 +321,30 @@
     display: none;
   }
 }
+
+/* Skip link (WCAG 2.4.1). Off-screen until focused, then pinned top-left over
+   the sidebar so it is visible against the shell background. */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: 10px 16px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-2);
+  border-radius: 0 0 8px 0;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  box-shadow: var(--focus-ring);
+}
+
+.shell__main:focus {
+  outline: none;
+}
