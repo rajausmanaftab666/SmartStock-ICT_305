@@ -196,10 +196,21 @@ export function UserFormPage() {
             onChange={(value) => update('supplier_id', value)}
             options={[
               { value: '', label: '— none —' },
-              ...(suppliers.data ?? []).map((supplier) => ({
-                value: String(supplier.id),
-                label: supplier.name,
-              })),
+              // Only active companies, matching the product and purchase-order
+              // pickers. UAT found this list still offering deactivated
+              // suppliers, so a login could be attached to a company nobody can
+              // order from. An already-linked company stays in the list, marked,
+              // so editing an existing user does not silently drop their link.
+              ...(suppliers.data ?? [])
+                .filter(
+                  (supplier) =>
+                    supplier.status === 'active' || String(supplier.id) === form.supplier_id
+                )
+                .map((supplier) => ({
+                  value: String(supplier.id),
+                  label:
+                    supplier.status === 'active' ? supplier.name : `${supplier.name} (inactive)`,
+                })),
             ]}
             hint={
               isSupplierRole

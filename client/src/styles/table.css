@@ -90,6 +90,15 @@
   cursor: pointer;
 }
 
+/* The row is a tab stop, so it needs a focus indicator of its own. outline on
+   a <tr> is unreliable across browsers; an inset shadow draws inside the row
+   box and is visible on every cell. */
+.table-card tbody tr.is-clickable:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--primary);
+  background: var(--surface-3);
+}
+
 .table-card tbody tr:hover {
   background: var(--surface-3);
 }
