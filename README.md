@@ -38,7 +38,7 @@ cross-site set-up. There is no separate front-end host.
 |---|---|
 | URL | <https://smartstock-ict-305.onrender.com/> |
 | Deploys from | `main`, automatically |
-| Regions | Render: Singapore · Supabase: Sydney |
+| Regions | Render: Singapore · Supabase: Tokyo (ap-northeast-1), staging only, made-up data |
 
 Build command:
 

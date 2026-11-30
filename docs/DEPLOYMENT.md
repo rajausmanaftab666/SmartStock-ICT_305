@@ -46,6 +46,12 @@ up for both with GitHub — it saves linking the repository later.
    - **Name:** `smartstock-ict305`
    - **Database Password:** click **Generate a password**, then **copy it somewhere safe right now**. You cannot see it again, and you need it in step 1.2.
    - **Region:** `Southeast Asia (Singapore)` or `Oceania (Sydney)` — pick **Sydney** if it is offered.
+
+   The staging project this team actually created sits in `Northeast Asia (Tokyo)`, which was the
+   region chosen at the time. That is fine for staging, which holds nothing but made-up data. A
+   production project for NorthGate should be created in Sydney instead: their records are real
+   business data, the users are in Australia, and keeping the database in the same country avoids
+   both the extra round trip and any question about where customer data is stored.
 4. Click **Create new project** and wait. It takes two or three minutes.
 
 > **Write the password down before moving on.** If you lose it you have to reset it under
@@ -97,6 +103,10 @@ DATABASE_MAX_CONNECTIONS=5
 
 Leave everything else in the file alone — `SEED_PASSWORD=demo1234` is already there and is what
 gives the demo accounts their password.
+
+`demo1234` is for local development only. Any shared environment, staging included, must be seeded
+with a private `SEED_PASSWORD` that is never committed. The default is printed in this repository,
+so an environment seeded with it has a password that anyone who can read the code already knows.
 
 ### 2.2 Build the schema and load the data
 
