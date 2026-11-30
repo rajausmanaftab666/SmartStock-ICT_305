@@ -28,7 +28,7 @@ export function SettingsPage() {
     <>
       <PageHeader
         title="System settings"
-        subtitle="Values read by the header, report titles, money formatting and PO numbering."
+        subtitle="Values read by the header, money formatting, new product defaults, PO numbering and the dashboard banner."
       />
 
       <div className="form-card__tabs" role="tablist">
