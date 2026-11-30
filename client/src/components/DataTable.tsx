@@ -153,6 +153,30 @@ export function DataTable<T>({
                   key={rowKey(row, index)}
                   className={`${onRowClick ? 'is-clickable' : ''}${rowTinted?.(row) ? ' is-tinted' : ''}`}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  // A clickable row has to be operable by keyboard too (WCAG
+                  // 2.1.1). UAT found that the order and product lists could
+                  // only be opened with a mouse: the row carried a click
+                  // handler and nothing focusable inside it.
+                  //
+                  // The row takes focus and responds to Enter and Space, the
+                  // two keys that activate anything. No role is set: calling a
+                  // <tr> a button would satisfy a checker while removing the
+                  // row and cell semantics a screen-reader user navigates a
+                  // table with, which trades one barrier for a worse one.
+                  tabIndex={onRowClick ? 0 : undefined}
+                  onKeyDown={
+                    onRowClick
+                      ? (event) => {
+                          if (event.key !== 'Enter' && event.key !== ' ') return;
+                          // Only when the row itself has focus — otherwise this
+                          // would swallow Space and Enter from a button inside it.
+                          if (event.target !== event.currentTarget) return;
+                          // Space scrolls the page by default.
+                          event.preventDefault();
+                          onRowClick(row);
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((column) => (
                     <td key={column.key} style={{ textAlign: column.align ?? 'left' }}>

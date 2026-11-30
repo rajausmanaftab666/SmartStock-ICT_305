@@ -130,7 +130,7 @@ function GeneralTab() {
           required
           value={form.company_name}
           onChange={(value) => update('company_name', value)}
-          hint="Shown in the sidebar, the breadcrumb and report titles."
+          hint="Shown in the sidebar and in the breadcrumb at the top of every page."
           error={errors.company_name}
         />
         <FormField
