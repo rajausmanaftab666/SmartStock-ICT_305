@@ -165,6 +165,40 @@ shipped — refreshed the view immediately, status, timeline and available actio
 stale read was an artefact of how the first confirmation was driven, not product behaviour. Recorded
 because a reader comparing notes would otherwise wonder why it is missing.
 
+### 7. The Settings help text overstates where the company name is used
+
+The field's help text reads "Shown in the sidebar, the breadcrumb and report titles." The first
+two are true — `AppShell.tsx` renders it in both. Reports do not use it: `reports.service.ts`
+reads only `currency_symbol` from settings, and the CSV filename is a hardcoded `smartstock-`
+prefix.
+
+Trivial, but it is the kind of sentence an administrator trusts. Either the text should drop
+"report titles", or the report header should start using it.
+
+## Defect log
+
+Raised by this pass. The client session keeps its own log in
+[UAT_SCRIPT.md](UAT_SCRIPT.md); this one is the team's.
+
+Severity follows the script's guide. **High** — a core task cannot be completed, or data is wrong.
+**Medium** — the task completes but the result is confusing or needs a workaround. **Low** —
+wording, layout or polish.
+
+| Bug ID | Source | What went wrong | Severity | Issue | Fixed in | Retest |
+|---|---|---|---|---|---|---|
+| DR-01 | Finding 1 | Purchase order and product rows hold no focusable element, so neither list can be opened without a mouse (WCAG 2.1.1, Level A) | **High** | [#39](https://github.com/rajausmanaftab666/SmartStock-ICT_305/issues/39) | Open — not fixed | Pending |
+| DR-02 | Finding 2 | UAT-05 step 3 was impossible as written; the sidebar precedes `main`, so forward Tab cannot reach Alerts after the skip link | Low (script, not product) | — | PR #40 — step now uses Shift+Tab | **Passed**, verified by keyboard |
+| DR-03 | Finding 3 | Company name in Settings is still the seed default, so the client sees "SmartStock Distribution" in the breadcrumb on every page | Low (configuration) | — | No code change — set at Settings → General after the re-seed | Pending |
+| DR-04 | Finding 4 | Deactivated suppliers are excluded from the product and order pickers but still offered when linking a supplier user | Low | — | Open — not fixed | Pending |
+| DR-05 | Finding 5 | CSV export declares `charset=utf-8` with no byte-order mark; Excel on Windows mishandles non-ASCII text | Medium, latent | — | Open — not fixed | Not demonstrable with the current seed |
+| DR-06 | Finding 7 | Settings help text claims the company name appears in report titles; reports never read it | Low | — | Open — not fixed | Pending |
+
+**Only DR-01 is a defect in delivered behaviour that blocks a user.** DR-02 was a fault in our own
+script, DR-03 is a value somebody has to type, and the rest are polish.
+
+None of these came from the client. Anything Sarah raises in her session is logged separately, in
+the script's own defect log, and feeds T29 (#6).
+
 ## Staging data after this run
 
 The dry run wrote to the database. **Staging must be reset and re-seeded before the client
