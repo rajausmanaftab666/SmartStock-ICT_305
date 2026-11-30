@@ -87,6 +87,7 @@ Performance movement of plus or minus 3 is run-to-run noise. Reports is addresse
 | Dismiss a dialog | **Passes.** Escape cancels and returns to the order |
 | Keep focus inside an open dialog | **Fails** — see known issue 1 |
 | Bypass the navigation | **Failed, now fixed** — there was no skip link; the sidebar is 8 stops before the content on every screen |
+| Open a record from a data table | **Fails** on `/purchase-orders` and `/products` — see known issue 3. Not caught here because this pass sampled focus indicators and a dialog, not list traversal |
 
 ## Fixes made in this task
 
@@ -139,10 +140,34 @@ The fix is to reserve the table's height while loading rather than grow into it,
 loading behaviour on the newest screen in the build. That belongs in its own change with a
 before-and-after measurement, not in an audit.
 
+### 3. Data table rows are not reachable by keyboard — recommend fixing next
+
+Found by the UAT dry run on 30 November 2026, after this audit was written, and recorded here
+because it belongs with the other keyboard findings.
+
+On `/purchase-orders` and `/products` the table body holds **no focusable elements**. Rows are
+`<tr class="is-clickable">` with no `tabindex`, no `role` and no nested link or button, so a
+keyboard user cannot open a record from either list. That is **WCAG 2.1.1 Keyboard, Level A** — a
+barrier, not a rough edge.
+
+It is confined to those two lists. `/alerts`, `/stock/receive`, `/users` and `/suppliers` all carry
+a focusable button on every row. A manager can still reach a pending order from the dashboard
+approvals panel and staff a receivable one from the receive queue, but there is no keyboard route
+to an order that is received, rejected or cancelled, and none to a product detail page.
+
+The fix is to render the PO number and the SKU as links to the detail route, which also corrects
+the semantics: something that behaves like a link should be one. Deferred for the same reason as
+known issue 1 — it changes shared table rendering used by six screens with no component test suite
+to catch a regression.
+
+See [the dry run record](../uat/UAT_DRY_RUN_2026-11-30.md) for how it was found.
+
 ## Against the issue #4 checklist
 
 - [x] Five core pages pass axe and Lighthouse with no serious or critical issues — **0 axe
       violations and accessibility 100 on all five**
-- [x] Every core task can be done with a keyboard alone — sign-in, navigation and a confirmed
-      approval were all completed without a pointer; the dialog focus-trap gap is recorded above
-      and blocks nothing
+- [ ] Every core task can be done with a keyboard alone — **not met.** Sign-in, navigation and a
+      confirmed approval were all completed without a pointer, and the dialog focus-trap gap
+      blocks nothing. But the UAT dry run of 30 November 2026 found that opening a record from
+      the purchase order or product list needs a mouse (known issue 3). This item was ticked on
+      the strength of a sample; the sample missed it
