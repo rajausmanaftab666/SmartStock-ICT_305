@@ -27,3 +27,11 @@ Thumbs.db
 ~$*
 ~WRL*.tmp
 *.tmp
+
+# Planning and assessment documents. These live outside the repo and are not part
+# of the deliverable; this stops a stray `git add -A` from committing one.
+PROJECT_CONTEXT.md
+TECHNICAL_SPECIFICATION.md
+SmartStock_Build_Specification.md
+REPORT.md
+DESIGN.md

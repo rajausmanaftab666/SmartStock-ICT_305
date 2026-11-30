@@ -1,15 +1,15 @@
 # SmartStock
 
 Stock ordering and inventory management for a retail and warehouse distribution business.
-ICT305 Software Development Project 2, Group <number>.
+ICT305 Software Development Project 2, Group 124.
 
 Four roles (administrator, inventory staff, operations manager, supplier contact) share one
 product catalogue, one stock ledger and one purchase-order workflow.
 
 | | |
 |---|---|
-| Project board | <link> |
-| Staging | <set after the first deploy> |
+| Project board | [SmartStock ICT305](https://github.com/users/rajausmanaftab666/projects/1) |
+| Staging | <https://smartstock-ict-305.onrender.com/> |
 | Working agreement | [docs/WORKING_AGREEMENT.md](docs/WORKING_AGREEMENT.md) |
 | Definition of Done | [docs/DEFINITION_OF_DONE.md](docs/DEFINITION_OF_DONE.md) |
 
@@ -22,10 +22,11 @@ Prerequisites: Node.js 20+, Docker Desktop.
 
 ```bash
 cp server/.env.example server/.env
-npm ci && npm ci --prefix server
+npm ci && npm ci --prefix server && npm ci --prefix client
 npm run db:up        # PostgreSQL 17 in Docker on port 5433
 npm run db:setup     # schema + demo data
-npm test
+npm test             # 137 tests, server-side
+npm run dev          # API on :4000, app on http://localhost:5173
 ```
 
 ## Staging
@@ -35,7 +36,7 @@ cross-site set-up. There is no separate front-end host.
 
 | | |
 |---|---|
-| URL | <set after the first deploy> |
+| URL | <https://smartstock-ict-305.onrender.com/> |
 | Deploys from | `main`, automatically |
 | Regions | Render: Singapore · Supabase: Sydney |
 

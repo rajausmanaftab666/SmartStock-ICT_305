@@ -2,7 +2,7 @@
   "name": "smartstock",
   "version": "1.0.0",
   "private": true,
-  "description": "SmartStock — stock ordering and inventory management (ICT302 Assessment 3)",
+  "description": "SmartStock — stock ordering and inventory management (ICT305 Assessment 3)",
   "scripts": {
     "install:all": "npm --prefix server install && npm --prefix client install",
     "dev": "concurrently -n server,client -c blue,green \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
