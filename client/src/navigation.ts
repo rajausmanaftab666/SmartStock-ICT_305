@@ -10,9 +10,15 @@ export interface NavItem {
 }
 
 /**
- * Sidebar navigation, per role. Entries are added one pull request at a
- * time as each feature lands, so the menu only ever offers screens that
- * actually exist. The full set is reached at the end of Sprint 2.
+ * Sidebar navigation, per role, in the order the approved design shows it.
+ *
+ * Two deliberate departures from §7.0 of the specification, both signed off:
+ *   - Managers have no Alerts item. Low stock reaches them through the Low
+ *     stock report and their dashboard card, so the header bell and the card
+ *     link to /reports?type=low-stock instead.
+ *   - Suppliers are admin-owned. Staff and managers still see the supplier
+ *     list — they need contacts and lead times — but only an administrator can
+ *     create, edit or deactivate one.
  */
 export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
   admin: [
@@ -22,6 +28,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { path: '/products', label: 'Products', icon: 'box' },
     { path: '/purchase-orders', label: 'Purchase orders', icon: 'doc' },
     { path: '/alerts', label: 'Alerts', icon: 'alert', showsLowStockCount: true },
+    { path: '/reports', label: 'Reports', icon: 'chart' },
     { path: '/settings', label: 'Settings', icon: 'gear' },
   ],
   staff: [
@@ -40,6 +47,7 @@ export const NAV_BY_ROLE: Record<Role, NavItem[]> = {
     { path: '/purchase-orders', label: 'Purchase orders', icon: 'doc' },
     { path: '/products', label: 'Products', icon: 'box' },
     { path: '/suppliers', label: 'Suppliers', icon: 'truck' },
+    { path: '/reports', label: 'Reports', icon: 'chart' },
   ],
   supplier: [{ path: '/supplier/orders', label: 'My orders', icon: 'doc' }],
 };

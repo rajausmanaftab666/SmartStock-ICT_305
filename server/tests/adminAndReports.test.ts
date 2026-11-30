@@ -6,6 +6,174 @@ afterAll(async () => {
   await closePool();
 });
 
+describe('dashboards (§6.8)', () => {
+  it('gives each role its own endpoint and refuses the others', async () => {
+    const paths = {
+      admin: '/api/dashboard/admin',
+      staff: '/api/dashboard/staff',
+      manager: '/api/dashboard/manager',
+      supplier: '/api/dashboard/supplier',
+    } as const;
+
+    const sessions = {
+      admin: await signIn(ACCOUNTS.admin),
+      staff: await signIn(ACCOUNTS.staff),
+      manager: await signIn(ACCOUNTS.manager),
+      supplier: await signIn(ACCOUNTS.supplierHarbourline),
+    };
+
+    for (const [role, agent] of Object.entries(sessions)) {
+      for (const [target, path] of Object.entries(paths)) {
+        const response = await agent.get(path);
+        expect(response.status, `${role} → ${target}`).toBe(role === target ? 200 : 403);
+      }
+    }
+  });
+
+  it('admin: counts, orders by status and five recent movements (S2)', async () => {
+    const agent = await signIn(ACCOUNTS.admin);
+    const { body } = await agent.get('/api/dashboard/admin');
+
+    expect(body.users_total).toBe(7);
+    expect(body.total_products).toBe(40);
+    expect(body.active_suppliers).toBe(5);
+    expect(body.low_stock_count).toBe(8);
+    expect(body.recent_movements).toHaveLength(5);
+    const statuses = body.orders_by_status.map((s: { status: string }) => s.status);
+    expect(statuses).toContain('pending_approval');
+    expect(body.users_by_role.find((r: { role: string }) => r.role === 'staff').count).toBe(2);
+  });
+
+  it('staff: "my drafts" counts only this user\'s drafts (S6)', async () => {
+    const jordan = await signIn(ACCOUNTS.staff);
+    const hana = await signIn(ACCOUNTS.staff2);
+
+    const jordanBoard = await jordan.get('/api/dashboard/staff');
+    const hanaBoard = await hana.get('/api/dashboard/staff');
+
+    // Both seeded drafts belong to Jordan.
+    expect(jordanBoard.body.my_drafts).toBe(2);
+    expect(hanaBoard.body.my_drafts).toBe(0);
+    // Everything else is system-wide and therefore identical.
+    expect(jordanBoard.body.low_stock_count).toBe(hanaBoard.body.low_stock_count);
+    expect(jordanBoard.body.recent_movements).toHaveLength(5);
+  });
+
+  it('manager: approvals queue, inventory value and the movement trend (S19)', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+    const { body } = await agent.get('/api/dashboard/manager');
+
+    expect(body.pending_approval).toBe(2);
+    expect(body.pending_orders).toHaveLength(2);
+    for (const order of body.pending_orders) expect(order.status).toBe('pending_approval');
+
+    expect(body.inventory_value).toBeGreaterThan(0);
+    expect(body.spend_by_supplier.length).toBeGreaterThan(0);
+    expect(body.movement_trend.length).toBeGreaterThan(0);
+    for (const point of body.movement_trend) {
+      expect(point.in_qty).toBeGreaterThanOrEqual(0);
+      expect(point.out_qty).toBeGreaterThanOrEqual(0);
+    }
+  });
+
+  it('supplier: counts only their own company (BR11)', async () => {
+    const agent = await signIn(ACCOUNTS.supplierHarbourline);
+    const { body } = await agent.get('/api/dashboard/supplier');
+
+    expect(body.new_orders).toBeGreaterThanOrEqual(0);
+    expect(body.recent_orders.length).toBeGreaterThan(0);
+    for (const order of body.recent_orders) {
+      expect(order.supplier_id).toBe(1);
+      expect(['draft', 'pending_approval', 'rejected']).not.toContain(order.status);
+    }
+  });
+});
+
+describe('reports (§6.9)', () => {
+  it('is closed to staff and suppliers', async () => {
+    for (const email of [ACCOUNTS.staff, ACCOUNTS.supplierHarbourline]) {
+      const agent = await signIn(email);
+      expect((await agent.get('/api/reports/stock-levels')).status, email).toBe(403);
+    }
+  });
+
+  it('returns all four reports with columns, rows and a chart', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+
+    for (const type of ['stock-levels', 'low-stock', 'stock-movements', 'purchase-orders']) {
+      const { status, body } = await agent.get(`/api/reports/${type}`);
+      expect(status, type).toBe(200);
+      expect(body.report.type, type).toBe(type);
+      expect(body.report.columns.length, type).toBeGreaterThan(0);
+      expect(body.report.rows.length, type).toBeGreaterThan(0);
+      expect(body.report.chart.points.length, type).toBeGreaterThan(0);
+      expect(body.report.summary, type).toEqual(expect.any(String));
+    }
+  });
+
+  it('applies the report-specific filters', async () => {
+    const agent = await signIn(ACCOUNTS.admin);
+
+    const oneSupplier = await agent.get('/api/reports/stock-levels?supplier_id=1');
+    expect(oneSupplier.body.report.rows).toHaveLength(8);
+
+    const lowForSupplier = await agent.get('/api/reports/low-stock?supplier_id=1');
+    for (const row of lowForSupplier.body.report.rows) {
+      expect(row.supplier).toBe('Harbourline Beverages');
+    }
+
+    const receipts = await agent.get('/api/reports/stock-movements?reason=po_receipt');
+    for (const row of receipts.body.report.rows) expect(row.reason).toBe('po_receipt');
+
+    const received = await agent.get('/api/reports/purchase-orders?status=received');
+    for (const row of received.body.report.rows) expect(row.status).toBe('received');
+  });
+
+  it('exports CSV with the right filename and quoting', async () => {
+    const agent = await signIn(ACCOUNTS.manager);
+    const response = await agent.get('/api/reports/low-stock?format=csv');
+
+    expect(response.status).toBe(200);
+    expect(response.headers['content-type']).toContain('text/csv');
+    expect(response.headers['content-disposition']).toMatch(
+      /attachment; filename="smartstock-low-stock-\d{4}-\d{2}-\d{2}\.csv"/
+    );
+
+    const lines = response.text.replace(/^﻿/, '').trim().split('\r\n');
+    expect(lines[0]).toBe(
+      '"Product","SKU","Supplier","In stock","Min level","Shortfall","Suggested order"'
+    );
+    expect(lines).toHaveLength(9); // header + eight low products
+    for (const line of lines) expect(line.startsWith('"')).toBe(true);
+  });
+
+  it('neutralises a leading = so Excel cannot treat a cell as a formula', async () => {
+    const admin = await signIn(ACCOUNTS.admin);
+    const created = await admin.post('/api/categories').send({ name: '=CMD|calc', description: '' });
+    expect(created.status).toBe(201);
+
+    const staff = await signIn(ACCOUNTS.staff);
+    const product = await staff.post('/api/products').send({
+      sku: `CSV-${Math.floor(Math.random() * 100000)}`,
+      name: 'CSV injection probe',
+      description: '',
+      category_id: created.body.category.id,
+      supplier_id: 1,
+      unit: 'pcs',
+      unit_price: 1,
+      opening_quantity: 0,
+      min_stock_level: 0,
+      status: 'active',
+    });
+
+    const csv = await admin.get('/api/reports/stock-levels?format=csv');
+    expect(csv.text).toContain(`"'=CMD|calc"`);
+
+    await query('DELETE FROM products WHERE id = $1', [product.body.product.id]);
+    await admin.delete(`/api/categories/${created.body.category.id}`);
+  });
+});
+
 describe('user management (§6.2)', () => {
   it('is administrator-only', async () => {
     for (const email of [ACCOUNTS.staff, ACCOUNTS.manager, ACCOUNTS.supplierHarbourline]) {
