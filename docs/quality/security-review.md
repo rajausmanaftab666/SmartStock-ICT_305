@@ -5,6 +5,25 @@ Task T25 (issue #4), Sprint 2. Reviewed by Gurkirat Singh, 30 November 2026.
 An OWASP Top 10 (2021) walk-through of the application, plus `npm audit` on all three package
 trees, with a recorded decision for every high and critical finding.
 
+This review is written against the **2021** edition because that is the version the tooling and
+checklists used when it was carried out, and keeping one numbering throughout avoids quietly
+renumbering findings halfway down the page. The A1 plan referenced the **2025** edition, so every
+item below maps across as follows.
+
+| 2021, used here | 2025, used in A1 | Note |
+|---|---|---|
+| A01 Broken Access Control | A01 Broken Access Control | Same position. In 2025 it also absorbs server-side request forgery |
+| A02 Cryptographic Failures | A04 Cryptographic Failures | Moved down two places |
+| A03 Injection | A05 Injection | Moved down two places |
+| A04 Insecure Design | A06 Insecure Design | Moved down two places |
+| A05 Security Misconfiguration | A02 Security Misconfiguration | Moved up three places |
+| A06 Vulnerable and Outdated Components | A03 Software Supply Chain Failures | Renamed, broadened and moved up. 2025 covers the whole dependency, build and distribution chain, not only the version of a package |
+| A07 Identification and Authentication Failures | A07 Authentication Failures | Same position, shorter name |
+| A08 Software and Data Integrity Failures | A08 Software or Data Integrity Failures | Same position |
+| A09 Security Logging and Monitoring Failures | A09 Security Logging and Alerting Failures | Same position, "monitoring" became "alerting" |
+| A10 Server-Side Request Forgery | folded into A01 | No longer a category of its own in 2025 |
+| no 2021 equivalent | A10 Mishandling of Exceptional Conditions | New in 2025. Covered in part by A05 below, where the production error handler is checked for leaking exception detail |
+
 ## npm audit
 
 Run on 30 November 2026 against the committed lockfiles.
