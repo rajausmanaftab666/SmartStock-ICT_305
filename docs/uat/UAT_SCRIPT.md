@@ -43,7 +43,7 @@ The team completes this checklist before the call starts.
 - [ ] Staging database reset and re-seeded, using a private `SEED_PASSWORD` (not the default
       in the repo).
 - [ ] `supabase-hardening.sql` re-run in the Supabase SQL editor after the reset.
-- [ ] Seed data checked: 37 products, Alerts page shows 8 low-stock products.
+- [ ] Seed data checked: 40 products, Alerts page shows 8 low-stock products.
 - [ ] Test logins for all four roles sent to Sarah privately, not in the repository.
 - [ ] CI green on `main` at tag `v0.9.0-rc`.
 - [ ] Render confirmed to be serving the tagged commit.
