@@ -1,0 +1,4 @@
+# SmartStock is an internal business system behind a sign-in.
+# Nothing here is intended for search engines.
+User-agent: *
+Disallow: /
