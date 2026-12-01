@@ -1,5 +1,6 @@
 import { join, resolve } from 'node:path';
 import express, { type Express } from 'express';
+import { pool } from './config/db';
 import { env } from './config/env';
 import { sessionMiddleware } from './config/session';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
@@ -35,6 +36,27 @@ export function createApp(): Express {
   app.use('/api/stock-movements', movementRoutes);
   app.use('/api/suppliers', supplierRoutes);
   app.use('/api/settings', settingsRoutes);
+
+  // Liveness check. This deliberately queries the database rather than just
+  // returning a constant: the hosted database is on a plan that pauses a
+  // project after about a week of insufficient *database* activity, and a
+  // request served from memory or from the static bundle would not count as
+  // activity. A scheduled request to this path keeps the database awake and
+  // tells us the connection is genuinely working, not merely that the web
+  // service is up.
+  //
+  // Deliberately public, and deliberately dull: it reveals no version, no
+  // configuration and no connection detail, so there is nothing here worth
+  // authenticating.
+  app.get('/api/health', async (_req, res) => {
+    try {
+      await pool.query('select 1');
+      res.json({ status: 'ok', database: 'up' });
+    } catch {
+      // 503 rather than 500: the API is answering, its database is not.
+      res.status(503).json({ status: 'error', database: 'down' });
+    }
+  });
 
   app.use('/api', notFoundHandler);
 

@@ -283,6 +283,56 @@ Deploys are automatic: anything merged to `main` rebuilds and redeploys within a
 
 ---
 
+## Keeping the database awake
+
+The Render service going to sleep is a slow first page load and nothing worse. The database
+pausing is a different problem, and it is the one to plan for.
+
+Supabase pauses a free project after roughly a week of insufficient **database** activity. A
+paused database behind a running web service fails much harder than a cold start: the site
+loads, and then every page reports an error. A paused project can be resumed from the Supabase
+dashboard with its data intact, but that needs somebody to notice and do it.
+
+Two things do **not** prevent this, and it is worth knowing why before relying on either:
+
+- **Pinging the site root.** `/` is served from the built React bundle by `express.static`. No
+  query runs behind it, so it generates no database activity at all.
+- **A `pg_cron` job inside Supabase.** It runs inside the database it is meant to be keeping
+  awake, which is not the user activity the pause is measured on, and it cannot restart an
+  already paused project.
+
+What does work is a scheduled request from outside that reaches Postgres. That is what
+`GET /api/health` exists for:
+
+```
+https://smartstock-ict-305.onrender.com/api/health
+```
+
+It runs `select 1` and answers `{"status":"ok","database":"up"}`, or a 503 with
+`{"status":"error","database":"down"}` if the database cannot be reached. It needs no sign-in,
+sets no cookie and reports no version, host or connection detail, so it is safe to leave public
+and safe to hand to a monitoring service.
+
+### Setting up the schedule
+
+Any free cron service will do; cron-job.org and UptimeRobot both work. Create **two** jobs five
+minutes apart rather than one:
+
+| Job | Schedule (Australia/Sydney) | Purpose |
+|---|---|---|
+| 1 | `0 9 * * *` | Wakes the Render service. May time out at the cron service's end while the container boots, and that is expected |
+| 2 | `5 9 * * *` | Hits a service that is already awake, so the query definitely runs and the result is a true health check |
+
+The reason for the pair: a request that arrives while the service is spinning up can take longer
+than a cron service's own request timeout, so job 1 may be recorded as a failure even though it
+did its job. Job 2 lands on a warm service and is the one whose result means something. Render
+stays awake for 15 minutes after traffic, so a five minute gap is comfortably inside the window.
+
+Once a day is ample against a weekly threshold. Alert on job 2 only, or job 1 will email you
+every morning about a timeout that does not matter.
+
+---
+
 ## If something goes wrong
 
 | What you see | Why | Fix |
